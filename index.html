@@ -1,0 +1,1771 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calculadora de dieta por macros</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #f3f5f8;
+  --card: #ffffff;
+  --ink: #1b2430;
+  --mute: #5d6b7c;
+  --line: #dde3ea;
+  --acc: #2a56d6;
+  --accsoft: #e6ecfc;
+  --ok: #1d7f55;
+  --oksoft: #e3f5ec;
+  --warn: #b4400c;
+  --warnsoft: #fdeee6;
+  --f: 'IBM Plex Sans', system-ui, sans-serif;
+  --fn: 'IBM Plex Sans Condensed', 'IBM Plex Sans', system-ui, sans-serif;
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --bg: #10151c;
+  --card: #18202a;
+  --ink: #e8edf3;
+  --mute: #93a1b2;
+  --line: #2b3644;
+  --acc: #7c9cff;
+  --accsoft: #222f52;
+  --ok: #4cc38a;
+  --oksoft: #173428;
+  --warn: #ff9a6b;
+  --warnsoft: #3a2418;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 15px/1.45 var(--f);
+  -webkit-font-smoothing: antialiased;
+}
+h1, h2, h3 { text-wrap: balance; margin: 0; }
+button, input, select { font: inherit; color: inherit; }
+
+.wrap {
+  max-width: 920px;
+  margin: 0 auto;
+  padding: 24px 16px 48px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* Header & Mode Switch */
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.top-text h1 {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+.top-text p {
+  margin: 3px 0 0;
+  color: var(--mute);
+  max-width: 60ch;
+  font-size: 13px;
+}
+.top-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.user-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--accsoft);
+  color: var(--acc);
+  padding: 6px 11px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+/* ... existing code ... -->
+.hidden { display: none !important; }
+
+/* Tela de Login / Cadastro */
+.auth-wrap {
+  max-width: 440px;
+  margin: 24px auto;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 24px;
+  box-shadow: 0 10px 25px rgba(0,0,0,0.04);
+}
+.auth-role-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  background: var(--bg);
+  padding: 4px;
+  border-radius: 10px;
+  margin-bottom: 16px;
+}
+.auth-role-btn {
+  border: 0;
+  background: transparent;
+  padding: 9px 10px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  color: var(--mute);
+}
+.auth-role-btn.active {
+  background: var(--acc);
+  color: #ffffff;
+}
+:root[data-theme="dark"] .auth-role-btn.active { color: #10151c; }
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.auth-input {
+  width: 100%;
+  padding: 11px 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--bg);
+  font-size: 15px;
+}
+.auth-input:focus {
+  outline: none;
+  border-color: var(--acc);
+}
+.auth-msg {
+  font-size: 13px;
+  padding: 9px 11px;
+  border-radius: 8px;
+  background: var(--warnsoft);
+  color: var(--warn);
+}
+.auth-msg.ok {
+  background: var(--oksoft);
+  color: var(--ok);
+}
+
+/* Barra de Gestão de Pacientes (Nutri) */
+.patient-bar {
+  background: var(--card);
+  border: 1.5px solid var(--acc);
+  border-radius: 12px;
+  padding: 14px 16px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  align-items: center;
+  justify-content: space-between;
+}
+.patient-select-grp {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 280px;
+}
+.patient-select-grp select {
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+  font-weight: 600;
+  min-width: 210px;
+}
+
+/* Modal Customizado (Novo Paciente / Config Nuvem) */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(16, 21, 28, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  z-index: 100;
+}
+.modal-card {
+  width: 100%;
+  max-width: 440px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* Mobile Layout & Bottom Nav */
+.mobile-nav {
+  display: none;
+}
+@media (max-width: 640px) {
+  .wrap { padding: 14px 12px 84px; }
+  .cols { display: none; }
+  .row { grid-template-columns: minmax(0, 1fr) 32px; padding: 12px 14px; }
+  .row .num { display: none; }
+  .row .qc { grid-column: 1 / 2; }
+  .row .x { grid-row: 1; grid-column: 2; padding: 6px; }
+  .btn, .q-btn, .pk button, .chk-meal-btn { min-height: 40px; }
+  .tiles { grid-template-columns: repeat(2, 1fr); }
+  .basal-grid .field { flex: 1 1 42%; }
+  .big { width: 100%; }
+  .med { width: 100%; }
+  .mobile-nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: var(--card);
+    border-top: 1px solid var(--line);
+    display: flex;
+    justify-content: space-around;
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+    z-index: 50;
+  }
+  .mobile-nav button {
+    flex: 1;
+    border: 0;
+    background: transparent;
+    padding: 6px 4px;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--mute);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    border-radius: 8px;
+  }
+  .mobile-nav button.active {
+    color: var(--acc);
+    background: var(--accsoft);
+  }
+}
+</style>
+</head>
+<body>
+
+<main class="wrap">
+  <!-- Top Header -->
+  <section class="top">
+    <div class="top-text">
+      <h1>NutriPlan — Dieta &amp; Macros</h1>
+      <p id="topSub">Acesso seguro para Nutricionistas e Pacientes • Layout adaptado para Celular e Computador.</p>
+    </div>
+    <div class="top-controls">
+      <span class="user-pill hidden" id="userBadge"></span>
+      <div class="mode-tabs hidden" id="nutriModeTabs" role="tablist">
+        <button type="button" class="mode-btn active" id="tabAdmin" role="tab">1. Prescrever (Nutri)</button>
+        <button type="button" class="mode-btn" id="tabReader" role="tab">2. Visão Paciente</button>
+      </div>
+      <button type="button" class="icon-btn" id="btnTheme" title="Alternar tema claro/escuro">🌓 Tema</button>
+      <button type="button" class="icon-btn hidden" id="btnLogout">Sair</button>
+    </div>
+  </section>
+
+  <!-- ==================== TELA 0: LOGIN / CADASTRO ==================== -->
+  <section id="authView" class="auth-wrap" aria-label="Acesso ao Sistema">
+    <div class="auth-role-tabs">
+      <button type="button" class="auth-role-btn active" id="roleTabPatient">👤 Sou Paciente / Aluno</button>
+      <button type="button" class="auth-role-btn" id="roleTabNutri">🩺 Sou Nutricionista</button>
+    </div>
+
+    <h2 id="authTitle" style="font-size:18px;margin-bottom:4px;">Entrar como Paciente</h2>
+    <p id="authDesc" style="font-size:13px;color:var(--mute);margin:0 0 14px;">Digite o usuário e a senha cadastrados pelo seu nutricionista.</p>
+
+    <form id="authForm" class="auth-form">
+      <div class="field" id="nameFieldWrap" style="display:none;">
+        <label for="authName">Seu Nome Completo (ou Clínica)</label>
+        <input type="text" id="authName" class="auth-input" placeholder="Ex: Dra. Camila Silva">
+      </div>
+      <div class="field">
+        <label for="authUser">Usuário (login sem espaços)</label>
+        <input type="text" id="authUser" class="auth-input" placeholder="Ex: joao.silva" autocomplete="username" required>
+      </div>
+      <div class="field">
+        <label for="authPass">Senha</label>
+        <input type="password" id="authPass" class="auth-input" placeholder="••••••" autocomplete="current-password" required>
+      </div>
+      <div id="authMsg" class="auth-msg hidden"></div>
+      <button type="submit" class="btn pri" id="authSubmitBtn" style="padding:12px;font-size:15px;">Entrar no Meu Plano</button>
+    </form>
+
+    <div id="nutriToggleRegister" class="hidden" style="margin-top:12px;text-align:center;font-size:13px;">
+      <span id="regToggleText" style="color:var(--mute);">Ainda não tem conta de nutricionista?</span>
+      <button type="button" id="btnToggleReg" style="border:0;background:none;color:var(--acc);font-weight:700;cursor:pointer;text-decoration:underline;">Criar conta grátis</button>
+    </div>
+
+    <div style="margin-top:16px;padding-top:12px;border-top:1px solid var(--line);font-size:12px;color:var(--mute);line-height:1.5;">
+      <strong>Acesso rápido de demonstração:</strong><br>
+      • Nutricionista: usuário <code>nutri</code> | senha <code>1234</code><br>
+      • Paciente: usuário <code>paciente</code> | senha <code>1234</code>
+    </div>
+  </section>
+
+  <!-- ==================== VIEW 1: ADMIN / NUTRICIONISTA ==================== -->
+  <div id="adminView" class="hidden" style="display:flex;flex-direction:column;gap:16px;">
+
+    <!-- Barra de Seleção e Cadastro de Pacientes -->
+    <section class="patient-bar" aria-label="Gestão de Pacientes">
+      <div class="patient-select-grp">
+        <span style="font-size:13px;font-weight:700;color:var(--acc);">👤 Paciente ativo:</span>
+        <select id="patientSelect" aria-label="Selecionar paciente"></select>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;">
+        <button type="button" class="btn pri" id="btnNewPatient">+ Novo Paciente (Usuário e Senha)</button>
+        <button type="button" class="btn" id="btnShareAccess">🔑 Ver Login do Paciente</button>
+      </div>
+    </section>
+
+    <!-- Painel 1: Cálculo Basal (Magros para Sempre) -->
+    <section class="panel" aria-label="Cálculo Basal">
+      <div class="panel-head">
+        <h2>1. Taxa Metabólica Basal (TMB) &amp; Gasto Diário</h2>
+        <span style="font-size:12px;color:var(--mute);" id="basalFormulaTag">Fórmula Homens</span>
+      </div>
+      <div class="basal-grid">
+        <div class="field">
+          <label for="sexo">Sexo</label>
+          <select id="sexo" class="sel-med">
+            <option value="M">Homem</option>
+            <option value="F">Mulher</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="peso">Peso corporal</label>
+          <div class="iw"><input id="peso" class="big" type="number" inputmode="decimal" min="30" step="0.1"><span class="unit">kg</span></div>
+        </div>
+        <div class="field">
+          <label for="altura">Altura</label>
+          <div class="iw"><input id="altura" class="med" type="number" min="100" step="1"><span class="unit">cm</span></div>
+        </div>
+        <div class="field">
+          <label for="idade">Idade</label>
+          <div class="iw"><input id="idade" class="med" type="number" min="14" step="1"><span class="unit">anos</span></div>
+        </div>
+      </div>
+
+      <div class="ndc-bar">
+        <span class="tmb-badge" id="tmbOut">TMB: 1.981 kcal</span>
+        <div id="ndcOptions" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
+      </div>
+    </section>
+
+    <!-- Painel 2: Metas de Macros e Seleção de Refeições -->
+    <section class="panel" aria-label="Metas e Refeições">
+      <div class="panel-head">
+        <h2>2. Metas de Macros (g/kg) &amp; Refeições</h2>
+        <div class="goal-presets" style="margin:0;">
+          <button type="button" class="preset-btn" data-preset="cut">Cutting (-400 kcal)</button>
+          <button type="button" class="preset-btn" data-preset="maint">Manutenção (NDC)</button>
+          <button type="button" class="preset-btn" data-preset="bulk">Volume (+300 kcal)</button>
+        </div>
+      </div>
+
+      <div class="basal-grid">
+        <div class="field">
+          <label for="ppk">Proteína</label>
+          <div class="iw"><input id="ppk" class="big" type="number" inputmode="decimal" min="0" step="0.1"><span class="unit">g/kg</span></div>
+          <span class="res" id="dP"></span>
+        </div>
+        <div class="field">
+          <label for="cpk">Carboidrato</label>
+          <div class="iw"><input id="cpk" class="big" type="number" inputmode="decimal" min="0" step="0.1"><span class="unit">g/kg</span></div>
+          <span class="res" id="dC"></span>
+        </div>
+        <div class="field">
+          <label for="fpk">Gordura</label>
+          <div class="iw"><input id="fpk" class="big" type="number" inputmode="decimal" min="0" step="0.1"><span class="unit">g/kg</span></div>
+          <span class="res" id="dF"></span>
+        </div>
+      </div>
+
+      <div class="tiles" id="tiles"></div>
+
+      <div class="pick">
+        <div class="pick-top">
+          <span id="pickl">Refeições do dia (calcula 100% automaticamente ao selecionar):</span>
+          <div class="quick-counts">
+            <button type="button" class="q-btn" data-count="3">3 Refeições</button>
+            <button type="button" class="q-btn" data-count="4">4 Refeições</button>
+            <button type="button" class="q-btn" data-count="6">Todas (6)</button>
+          </div>
+        </div>
+        <div class="pk" id="pick" role="group" aria-labelledby="pickl"></div>
+      </div>
+
+      <div id="pctnote"></div>
+    </section>
+
+    <!-- Lista de Refeições Editáveis -->
+    <div id="meals" style="display:flex;flex-direction:column;gap:16px;"></div>
+
+    <!-- Ações do Admin -->
+    <section class="acts" aria-label="Ações">
+      <button class="btn" id="addmeal" type="button">+ Adicionar refeição extra</button>
+      <button class="btn" id="reset" type="button">Restaurar refeições padrão</button>
+      <button class="btn" id="copy" type="button">Copiar plano (WhatsApp)</button>
+      <button class="btn ok-btn" id="btnSaveReader" type="button">Salvar Dieta do Paciente →</button>
+    </section>
+  </div>
+
+  <!-- ==================== VIEW 2: LEITOR (PACIENTE + TROCAS POR FAMÍLIA) ==================== -->
+  <div id="readerView" class="hidden" style="display:flex;flex-direction:column;gap:16px;">
+    <section class="panel">
+      <div class="reader-top-bar">
+        <div>
+          <h2 style="font-size:18px;font-weight:700;" id="readerPatientTitle">Seu Plano Alimentar Diário</h2>
+          <p style="margin:3px 0 0;font-size:13px;color:var(--mute);" id="readerSummaryLine"></p>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;">
+          <button type="button" class="btn" id="btnSubViewDiet">🍽️ Refeições</button>
+          <button type="button" class="btn" id="btnSubViewShop">🛒 Lista de Compras (7 dias)</button>
+          <button type="button" class="btn pri" id="btnCopyReader">Copiar dieta</button>
+        </div>
+      </div>
+
+      <div class="tiles" id="readerTiles"></div>
+
+      <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line);" class="water-box">
+        <strong>💧 Hidratação (35 ml/kg):</strong>
+        <span id="waterStatus" style="font-family:var(--fn);font-weight:600;">0 / 3.220 ml</span>
+        <button type="button" class="q-btn" data-water="250">+250 ml</button>
+        <button type="button" class="q-btn" data-water="500">+500 ml</button>
+        <button type="button" class="q-btn" id="btnWaterZero">Zerar</button>
+      </div>
+    </section>
+
+    <div id="readerMealsContainer" style="display:flex;flex-direction:column;gap:16px;"></div>
+    <div id="readerShopContainer" class="hidden" style="display:flex;flex-direction:column;gap:14px;"></div>
+
+    <div class="acts" id="readerBackWrap">
+      <button type="button" class="btn" id="btnBackAdmin">← Voltar para Prescrição do Nutri</button>
+    </div>
+  </div>
+
+  <p class="foot">Valores nutricionais por 100 g de alimento preparado (TACO / USDA). As quantidades de proteína, carboidrato e gordura fecham 100% da meta diária distribuída entre as refeições escolhidas.</p>
+</main>
+
+<!-- Barra Fixa Inferior para Celular -->
+<nav class="mobile-nav hidden" id="mobileNav" aria-label="Navegação Mobile">
+  <button type="button" id="mNavDiet" class="active"><span>🍽️</span><span>Dieta</span></button>
+  <button type="button" id="mNavShop"><span>🛒</span><span>Compras</span></button>
+  <button type="button" id="mNavAdmin" class="hidden"><span>🩺</span><span>Prescrever</span></button>
+  <button type="button" id="mNavLogout"><span>🚪</span><span>Sair</span></button>
+</nav>
+
+<!-- Modal Novo Paciente / Credenciais -->
+<div id="patientModal" class="modal-backdrop hidden">
+  <div class="modal-card">
+    <h3 id="modalTitle" style="font-size:17px;">Cadastrar Novo Paciente</h3>
+    <p id="modalSub" style="font-size:13px;color:var(--mute);margin:0;">Crie um usuário e senha para o paciente acessar a dieta dele no celular.</p>
+    <div id="modalFormFields" class="auth-form">
+      <div class="field">
+        <label for="newPatName">Nome do Paciente</label>
+        <input type="text" id="newPatName" class="auth-input" placeholder="Ex: Maria Oliveira">
+      </div>
+      <div class="field">
+        <label for="newPatUser">Usuário de acesso</label>
+        <input type="text" id="newPatUser" class="auth-input" placeholder="Ex: maria.oliveira">
+      </div>
+      <div class="field">
+        <label for="newPatPass">Senha de acesso</label>
+        <input type="text" id="newPatPass" class="auth-input" placeholder="Ex: 1234">
+      </div>
+    </div>
+    <div id="modalCredsBox" class="hidden" style="background:var(--bg);padding:12px;border-radius:10px;border:1px solid var(--line);font-size:13.5px;line-height:1.6;"></div>
+    <div id="modalErr" class="auth-msg hidden"></div>
+    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:4px;">
+      <button type="button" class="btn" id="btnCloseModal">Fechar</button>
+      <button type="button" class="btn pri" id="btnConfirmNewPat">Salvar Paciente</button>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+/* Integração opcional com Firebase Firestore para sincronização em tempo real na nuvem */
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+window.__cloudSync = { ready: false, saveStore: null };
+
+(async function initCloud() {
+  try {
+    if (typeof __firebase_config === 'undefined') return;
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'nutriplan-app';
+    const firebaseConfig = JSON.parse(__firebase_config);
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+      await signInWithCustomToken(auth, __initial_auth_token);
+    } else {
+      await signInAnonymously(auth);
+    }
+    if (!auth.currentUser) return;
+
+    const storeRef = doc(db, 'artifacts', appId, 'public', 'data', 'nutriplan_accounts', 'main_store');
+    window.__cloudSync.ready = true;
+    window.__cloudSync.saveStore = async function(payload) {
+      try {
+        await setDoc(storeRef, { json: JSON.stringify(payload), updatedAt: Date.now() });
+      } catch (err) {}
+    };
+
+    onSnapshot(storeRef, (snap) => {
+      if (snap.exists() && snap.data().json && window.__onRemoteStoreUpdate) {
+        window.__onRemoteStoreUpdate(JSON.parse(snap.data().json));
+      }
+    }, () => {});
+  } catch (e) {}
+})();
+</script>
+
+<script>
+/* Base de alimentos com famílias culinárias para substituições equivalentes */
+var FOODS = [
+  /* Proteínas - Carnes, Aves e Peixes */
+  {id:'frango',n:'Peito de frango grelhado',r:'P',fam:'carnes',p:32,k:159,c:0,f:2.5,u:{g:100,s:'filé médio',pl:'filés médios'}},
+  {id:'sobrecoxa',n:'Sobrecoxa de frango sem pele',r:'P',fam:'carnes',p:26,k:185,c:0,f:8.5},
+  {id:'patinho',n:'Patinho grelhado / moído',r:'P',fam:'carnes',p:35.9,k:219,c:0,f:7.3},
+  {id:'acem',n:'Carne moída (acém cozido)',r:'P',fam:'carnes',p:26.7,k:212,c:0,f:11.0},
+  {id:'alcatra',n:'Alcatra grelhada',r:'P',fam:'carnes',p:31.9,k:241,c:0,f:11.6},
+  {id:'mignon',n:'Filé mignon grelhado',r:'P',fam:'carnes',p:32.8,k:219,c:0,f:8.8},
+  {id:'lombo',n:'Lombo suíno grelhado',r:'P',fam:'carnes',p:31.5,k:210,c:0,f:8.2},
+  {id:'tilapia',n:'Tilápia grelhada',r:'P',fam:'carnes',p:26,k:128,c:0,f:2.7,u:{g:100,s:'filé',pl:'filés'}},
+  {id:'merluza',n:'Filé de merluza grelhado',r:'P',fam:'carnes',p:24.6,k:122,c:0,f:2.0},
+  {id:'salmao',n:'Salmão grelhado',r:'P',fam:'carnes',p:24,k:208,c:0,f:13},
+  {id:'atum',n:'Atum em água (drenado)',r:'P',fam:'carnes',p:25.5,k:116,c:0,f:0.8},
+  {id:'peitoperu',n:'Peito de peru defumado fatiado',r:'P',fam:'carnes',p:21.0,k:108,c:1.5,f:1.8,u:{g:20,s:'fatia',pl:'fatias'}},
+
+  /* Proteínas - Ovos e Claras */
+  {id:'ovo',n:'Ovo cozido',r:'P',fam:'ovos',p:13.3,k:146,c:0.6,f:9.5,u:{g:50,s:'ovo',pl:'ovos'}},
+  {id:'ovomexido',n:'Ovo mexido (sem óleo)',r:'P',fam:'ovos',p:13.0,k:148,c:1.0,f:10.0,u:{g:50,s:'ovo',pl:'ovos'}},
+  {id:'clara',n:'Clara de ovo cozida',r:'P',fam:'ovos',p:13.4,k:59,c:0,f:0.1,u:{g:33,s:'clara',pl:'claras'}},
+  {id:'albumina',n:'Albumina em pó',r:'P',fam:'ovos',p:80,k:350,c:4,f:0,u:{g:30,s:'scoop',pl:'scoops'}},
+
+  /* Proteínas - Queijos, Laticínios e Whey */
+  {id:'whey',n:'Whey protein (pó)',r:'P',fam:'laticinios',p:80,k:400,c:8,f:6,u:{g:30,s:'scoop',pl:'scoops'}},
+  {id:'grego',n:'Iogurte grego natural',r:'P',fam:'laticinios',p:9,k:100,c:4,f:5,u:{g:100,s:'pote',pl:'potes'}},
+  {id:'iogdesn',n:'Iogurte natural desnatado',r:'P',fam:'laticinios',p:4.5,k:45,c:6.0,f:0.3,u:{g:170,s:'pote',pl:'potes'}},
+  {id:'leitedes',n:'Leite desnatado',r:'P',fam:'laticinios',p:3.2,k:35,c:5,f:0.2,u:{g:200,s:'copo',pl:'copos'}},
+  {id:'cottage',n:'Queijo cottage',r:'P',fam:'laticinios',p:11,k:98,c:3.4,f:4.3,u:{g:30,s:'colher de sopa',pl:'colheres de sopa'}},
+  {id:'minas',n:'Queijo minas frescal light',r:'P',fam:'laticinios',p:17.4,k:158,c:3.2,f:8.5,u:{g:30,s:'fatia média',pl:'fatias médias'}},
+  {id:'ricota',n:'Queijo ricota fresca',r:'P',fam:'laticinios',p:12.6,k:140,c:3.8,f:8.1},
+  {id:'mussarela',n:'Queijo mussarela',r:'P',fam:'laticinios',p:22.6,k:330,c:3.0,f:25.2,u:{g:20,s:'fatia média',pl:'fatias médias'}},
+  {id:'mussarelalight',n:'Queijo mussarela light',r:'P',fam:'laticinios',p:26.0,k:245,c:2.5,f:14.5,u:{g:20,s:'fatia média',pl:'fatias médias'}},
+  {id:'queijoprato',n:'Queijo prato',r:'P',fam:'laticinios',p:22.7,k:360,c:1.9,f:29.1,u:{g:20,s:'fatia média',pl:'fatias médias'}},
+  {id:'tofu',n:'Tofu firme',r:'P',fam:'laticinios',p:8,k:76,c:1.9,f:4.8},
+
+  /* Carboidratos - Arroz, Tubérculos e Massas */
+  {id:'arroz',n:'Arroz branco cozido',r:'C',fam:'tuberculos',p:2.5,k:128,c:28,f:0.2,d:150,u:{g:25,s:'colher de sopa cheia',pl:'colheres de sopa cheias'}},
+  {id:'arrozparb',n:'Arroz parboilizado cozido',r:'C',fam:'tuberculos',p:2.6,k:123,c:26.5,f:0.3,d:150,u:{g:25,s:'colher de sopa cheia',pl:'colheres de sopa cheias'}},
+  {id:'arrozint',n:'Arroz integral cozido',r:'C',fam:'tuberculos',p:2.6,k:124,c:25.8,f:1.0,d:150,u:{g:25,s:'colher de sopa cheia',pl:'colheres de sopa cheias'}},
+  {id:'arroznegro',n:'Arroz negro / 7 grãos cozido',r:'C',fam:'tuberculos',p:3.5,k:135,c:27.0,f:1.2,d:150},
+  {id:'batatadoce',n:'Batata-doce cozida',r:'C',fam:'tuberculos',p:0.6,k:77,c:18,f:0.1,d:150},
+  {id:'batataing',n:'Batata inglesa cozida',r:'C',fam:'tuberculos',p:1.2,k:52,c:11.9,f:0.1,d:150},
+  {id:'batataasterix',n:'Batata asterix / assada',r:'C',fam:'tuberculos',p:1.8,k:86,c:19.5,f:0.1,d:150},
+  {id:'mandioca',n:'Mandioca / Aipim / Macaxeira cozida',r:'C',fam:'tuberculos',p:1,k:125,c:30,f:0.3,d:150},
+  {id:'inhame',n:'Inhame cozido',r:'C',fam:'tuberculos',p:2.0,k:97,c:23.2,f:0.1,d:150},
+  {id:'cara',n:'Cará cozido',r:'C',fam:'tuberculos',p:1.5,k:92,c:21.5,f:0.1,d:150},
+  {id:'mandioquinha',n:'Mandioquinha / Batata-baroa cozida',r:'C',fam:'tuberculos',p:0.9,k:80,c:18.9,f:0.2,d:150},
+  {id:'aboboracabotia',n:'Abóbora cabotiá / japonesa cozida',r:'C',fam:'tuberculos',p:1.4,k:48,c:10.8,f:0.7,d:150},
+  {id:'milhoverde',n:'Milho-verde cozido (grãos)',r:'C',fam:'tuberculos',p:3.2,k:96,c:21.0,f:1.2,d:100,u:{g:20,s:'colher de sopa',pl:'colheres de sopa'}},
+  {id:'polenta',n:'Polenta / Angu cozido',r:'C',fam:'tuberculos',p:1.8,k:78,c:16.8,f:0.4,d:150},
+  {id:'macarrao',n:'Macarrão comum cozido',r:'C',fam:'tuberculos',p:3.4,k:102,c:21,f:0.5,d:150},
+  {id:'macarraoint',n:'Macarrão integral cozido',r:'C',fam:'tuberculos',p:4.5,k:124,c:25.5,f:0.9,d:150},
+  {id:'nhoque',n:'Nhoque de batata cozido',r:'C',fam:'tuberculos',p:3.2,k:135,c:28.5,f:0.8,d:150},
+  {id:'cuscuz',n:'Cuscuz de milho cozido',r:'C',fam:'tuberculos',p:2.2,k:113,c:25.3,f:0.7,d:150},
+
+  /* Carboidratos - Feijões e Leguminosas */
+  {id:'feijao',n:'Feijão carioca cozido',r:'C',fam:'leguminosas',p:4.8,k:76,c:13.6,f:0.5,d:100,u:{g:65,s:'concha pequena',pl:'conchas pequenas'}},
+  {id:'feijaopreto',n:'Feijão preto cozido',r:'C',fam:'leguminosas',p:4.5,k:77,c:14.0,f:0.5,d:100,u:{g:65,s:'concha pequena',pl:'conchas pequenas'}},
+  {id:'feijaofradinho',n:'Feijão fradinho / de-corda cozido',r:'C',fam:'leguminosas',p:5.1,k:78,c:13.5,f:0.6,d:100,u:{g:65,s:'concha pequena',pl:'conchas pequenas'}},
+  {id:'feijaobranco',n:'Feijão branco cozido',r:'C',fam:'leguminosas',p:6.8,k:102,c:18.2,f:0.4,d:100,u:{g:65,s:'concha pequena',pl:'conchas pequenas'}},
+  {id:'feijaovermelho',n:'Feijão vermelho / rosinha cozido',r:'C',fam:'leguminosas',p:5.2,k:85,c:15.2,f:0.5,d:100,u:{g:65,s:'concha pequena',pl:'conchas pequenas'}},
+  {id:'lentilha',n:'Lentilha cozida',r:'C',fam:'leguminosas',p:9,k:116,c:20,f:0.4,d:100},
+  {id:'grao',n:'Grão-de-bico cozido',r:'C',fam:'leguminosas',p:8.9,k:164,c:27,f:2.6,d:100},
+  {id:'ervilha',n:'Ervilha cozida',r:'C',fam:'leguminosas',p:5.4,k:84,c:15.6,f:0.2,d:100},
+  {id:'edamame',n:'Edamame / Soja verde cozida',r:'C',fam:'leguminosas',p:11.9,k:121,c:8.9,f:5.2,d:100},
+
+  /* Carboidratos - Pães, Aveia, Tapioca e Extras */
+  {id:'paofr',n:'Pão francês',r:'C',fam:'paes',p:8,k:300,c:58.6,f:3.1,d:50,u:{g:50,s:'pão',pl:'pães'}},
+  {id:'paoint',n:'Pão de forma integral',r:'C',fam:'paes',p:9.4,k:253,c:49.9,f:3.7,d:50,u:{g:25,s:'fatia',pl:'fatias'}},
+  {id:'paomilho',n:'Pão de milho / forma tradicional',r:'C',fam:'paes',p:7.8,k:275,c:53.0,f:3.2,d:50,u:{g:25,s:'fatia',pl:'fatias'}},
+  {id:'paosirio',n:'Pão sírio / árabe integral',r:'C',fam:'paes',p:9.8,k:265,c:51.0,f:2.2,d:50,u:{g:50,s:'unidade',pl:'unidades'}},
+  {id:'rap10',n:'Rap10 / Pão folha integral',r:'C',fam:'paes',p:7.5,k:285,c:48.0,f:6.5,d:40,u:{g:40,s:'disco',pl:'discos'}},
+  {id:'torradaint',n:'Torrada integral',r:'C',fam:'paes',p:11.5,k:365,c:65.0,f:5.5,d:30,u:{g:10,s:'unidade',pl:'unidades'}},
+  {id:'creamcracker',n:'Biscoito água e sal / cream cracker',r:'C',fam:'paes',p:9.2,k:432,c:68.7,f:14.4,d:30,u:{g:6,s:'biscoito',pl:'biscoitos'}},
+  {id:'biscoitoarroz',n:'Biscoito de arroz integral',r:'C',fam:'paes',p:7.5,k:380,c:82.0,f:2.5,d:30,u:{g:8,s:'unidade',pl:'unidades'}},
+  {id:'aveia',n:'Aveia em flocos / farelo',r:'C',fam:'paes',p:13.9,k:394,c:66.6,f:8.5,d:30,u:{g:15,s:'colher de sopa',pl:'colheres de sopa'}},
+  {id:'granola',n:'Granola sem açúcar',r:'C',fam:'paes',p:10.5,k:410,c:62.0,f:12.0,d:30},
+  {id:'tapioca',n:'Goma de tapioca hidratada',r:'C',fam:'paes',p:0.2,k:240,c:60,f:0,d:80,u:{g:20,s:'colher de sopa',pl:'colheres de sopa'}},
+  {id:'farinha',n:'Farinha de mandioca torrada',r:'C',fam:'paes',p:1.6,k:365,c:89.2,f:0.3,d:30,u:{g:15,s:'colher de sopa',pl:'colheres de sopa'}},
+  {id:'mel',n:'Mel de abelha',r:'C',fam:'paes',p:0.3,k:309,c:84.0,f:0,d:20,u:{g:15,s:'colher de sopa',pl:'colheres de sopa'}},
+  {id:'docedeleite',n:'Doce de leite (pós-treino)',r:'C',fam:'paes',p:5.5,k:306,c:59.5,f:6.0,d:25,u:{g:20,s:'colher de sopa',pl:'colheres de sopa'}},
+
+  /* Carboidratos - Frutas */
+  {id:'banana',n:'Banana prata / nanica',r:'C',fam:'frutas',p:1.3,k:98,c:26,f:0.1,d:100,u:{g:80,s:'banana média',pl:'bananas médias'}},
+  {id:'bananaterra',n:'Banana-da-terra cozida',r:'C',fam:'frutas',p:1.4,k:128,c:33.7,f:0.2,d:100},
+  {id:'maca',n:'Maçã / Pera',r:'C',fam:'frutas',p:0.3,k:56,c:15.2,f:0,d:130,u:{g:130,s:'unidade média',pl:'unidades médias'}},
+  {id:'mamao',n:'Mamão papaia / formosa',r:'C',fam:'frutas',p:0.5,k:40,c:10.4,f:0.1,d:150},
+  {id:'melancia',n:'Melão / Melancia',r:'C',fam:'frutas',p:0.9,k:33,c:8.1,f:0,d:200},
+  {id:'morango',n:'Morango / Frutas vermelhas',r:'C',fam:'frutas',p:0.9,k:30,c:6.8,f:0.3,d:150},
+  {id:'uva',n:'Uva / Manga',r:'C',fam:'frutas',p:0.7,k:53,c:13.6,f:0.2,d:120},
+
+  /* Gorduras - Azeite, Requeijão e Cremosos */
+  {id:'azeite',n:'Azeite de oliva extravirgem',r:'F',fam:'oleos',p:0,k:884,c:0,f:100,d:10,u:{g:8,s:'colher de sopa',pl:'colheres de sopa'}},
+  {id:'oleococo',n:'Óleo de coco',r:'F',fam:'oleos',p:0,k:862,c:0,f:100,d:10,u:{g:8,s:'colher de sopa',pl:'colheres de sopa'}},
+  {id:'manteiga',n:'Manteiga / Ghee',r:'F',fam:'oleos',p:0.4,k:726,c:0,f:82,d:10,u:{g:10,s:'ponta de faca / col. chá',pl:'colheres de chá'}},
+  {id:'requeijao',n:'Requeijão cremoso tradicional',r:'F',fam:'oleos',p:9.6,k:257,c:2.4,f:23.4,d:20,u:{g:20,s:'colher de sopa',pl:'colheres de sopa'}},
+  {id:'requeijaolight',n:'Requeijão cremoso light',r:'F',fam:'oleos',p:11.0,k:180,c:3.5,f:13.5,d:20,u:{g:20,s:'colher de sopa',pl:'colheres de sopa'}},
+  {id:'creamcheese',n:'Cream cheese light',r:'F',fam:'oleos',p:8.5,k:175,c:4.0,f:14.0,d:20,u:{g:20,s:'colher de sopa',pl:'colheres de sopa'}},
+  {id:'abacate',n:'Abacate',r:'F',fam:'oleos',p:1.2,k:96,c:6,f:8.4,d:100},
+
+  /* Gorduras - Pastas, Sementes e Castanhas */
+  {id:'pasta',n:'Pasta de amendoim integral',r:'F',fam:'oleaginosas',p:25,k:588,c:20,f:50,d:15,u:{g:15,s:'colher de sopa',pl:'colheres de sopa'}},
+  {id:'pastacaju',n:'Pasta de castanha-de-caju',r:'F',fam:'oleaginosas',p:18,k:575,c:27,f:46,d:15,u:{g:15,s:'colher de sopa',pl:'colheres de sopa'}},
+  {id:'amendoim',n:'Amendoim torrado sem sal',r:'F',fam:'oleaginosas',p:26,k:567,c:16,f:49,d:15,u:{g:15,s:'colher de sopa',pl:'colheres de sopa'}},
+  {id:'castanha',n:'Castanha-do-pará',r:'F',fam:'oleaginosas',p:14,k:656,c:12,f:66,d:12,u:{g:4,s:'castanha',pl:'castanhas'}},
+  {id:'castanhacaju',n:'Castanha-de-caju torrada',r:'F',fam:'oleaginosas',p:18.5,k:570,c:29,f:46,d:15},
+  {id:'amendoa',n:'Amêndoas torradas',r:'F',fam:'oleaginosas',p:21,k:579,c:21.5,f:50,d:15},
+  {id:'nozes',n:'Nozes / Noz-pecã',r:'F',fam:'oleaginosas',p:15,k:654,c:14,f:65,d:15},
+  {id:'pistache',n:'Pistache sem casca',r:'F',fam:'oleaginosas',p:20,k:562,c:28,f:45,d:15},
+  {id:'avela',n:'Avelã',r:'F',fam:'oleaginosas',p:15,k:628,c:17,f:61,d:15},
+  {id:'macadamia',n:'Macadâmia',r:'F',fam:'oleaginosas',p:7.9,k:718,c:13.8,f:75.8,d:12},
+  {id:'chia',n:'Semente de chia',r:'F',fam:'oleaginosas',p:16.5,k:486,c:42,f:31,d:15,u:{g:15,s:'colher de sopa',pl:'colheres de sopa'}},
+  {id:'linhaca',n:'Semente de linhaça dourada/marrom',r:'F',fam:'oleaginosas',p:18.3,k:534,c:29,f:42,d:15,u:{g:15,s:'colher de sopa',pl:'colheres de sopa'}},
+  {id:'abobora',n:'Semente de abóbora (pepita)',r:'F',fam:'oleaginosas',p:30,k:559,c:10.7,f:49,d:15,u:{g:15,s:'colher de sopa',pl:'colheres de sopa'}},
+  {id:'girassol',n:'Semente de girassol',r:'F',fam:'oleaginosas',p:21,k:584,c:20,f:51,d:15,u:{g:15,s:'colher de sopa',pl:'colheres de sopa'}},
+  {id:'gergelim',n:'Semente de gergelim',r:'F',fam:'oleaginosas',p:17.7,k:573,c:23.4,f:50,d:15,u:{g:15,s:'colher de sopa',pl:'colheres de sopa'}},
+  {id:'choc70',n:'Chocolate amargo 70% cacau',r:'F',fam:'oleaginosas',p:7.8,k:540,c:33.0,f:41.0,d:20,u:{g:25,s:'porção (25g)',pl:'porções (25g)'}},
+
+  /* Livres */
+  {id:'salada',n:'Salada de folhas e legumes',r:'V',fam:'vegetais',p:1.5,k:25,c:4.5,f:0.2,d:100},
+  {id:'legumesvapor',n:'Legumes cozidos (brócolis, abobrinha)',r:'V',fam:'vegetais',p:2.2,k:35,c:6.5,f:0.3,d:100}
+];
+
+var FAM_NAME = {
+  carnes: 'Carnes, Aves & Peixes',
+  ovos: 'Ovos & Claras',
+  laticinios: 'Queijos, Laticínios & Whey',
+  tuberculos: 'Arroz, Tubérculos & Massas',
+  leguminosas: 'Feijões & Leguminosas',
+  paes: 'Pães, Aveia & Tapioca',
+  frutas: 'Frutas',
+  oleos: 'Azeite, Requeijão & Cremosos',
+  oleaginosas: 'Pastas, Sementes & Castanhas',
+  vegetais: 'Folhas & Legumes'
+};
+
+var RNAME = {P:'Proteínas', C:'Carboidratos', F:'Gorduras', V:'Livres (gramas manuais)'};
+var DENS = {P:'p', C:'c', F:'f'};
+var FM = {};
+FOODS.forEach(function(f){ FM[f.id] = f; });
+
+var STORE_KEY = 'nutriplan-platform-v1';
+var SESSION_KEY = 'nutriplan-session-v1';
+
+var SLOTS = [
+  {k:'cafe',n:'Café da manhã',t:'07:30',w:20,items:[{fid:'ovo'},{fid:'paoint'},{fid:'requeijaolight'},{fid:'banana'}]},
+  {k:'colacao',n:'Colação',t:'10:00',w:10,items:[{fid:'whey'},{fid:'maca'}]},
+  {k:'almoco',n:'Almoço',t:'12:30',w:30,items:[{fid:'frango'},{fid:'arroz'},{fid:'feijao'},{fid:'salada',g:100},{fid:'azeite'}]},
+  {k:'lanche',n:'Lanche da tarde',t:'16:30',w:15,items:[{fid:'grego'},{fid:'aveia'}]},
+  {k:'janta',n:'Jantar',t:'19:30',w:18,items:[{fid:'patinho'},{fid:'batatadoce'},{fid:'legumesvapor',g:100},{fid:'azeite'}]},
+  {k:'ceia',n:'Ceia',t:'22:00',w:7,items:[{fid:'cottage'},{fid:'pasta'}]}
+];
+
+var SM = {};
+SLOTS.forEach(function(s){ SM[s.k] = s; });
+
+function slotMeal(k) {
+  var s = SM[k] || SLOTS[0];
+  return {
+    key: s.k,
+    name: s.n,
+    time: s.t || '12:00',
+    pct: s.w,
+    items: s.items.map(function(it){ return Object.assign({}, it); })
+  };
+}
+
+function defMeals() {
+  return ['cafe','colacao','almoco','lanche','janta','ceia'].map(slotMeal);
+}
+
+function balanceProportions() {
+  var len = state.meals.length;
+  if (!len) return;
+  var sum = state.meals.reduce(function(acc, m){ return acc + Math.max(0, +m.pct || 0); }, 0);
+  if (sum <= 0) {
+    redistribute();
+    return;
+  }
+  var accPct = 0;
+  state.meals.forEach(function(m, i) {
+    var w = Math.max(0, +m.pct || 0);
+    var p = i === len - 1 ? Math.round((100 - accPct) * 10) / 10 : Math.round((w / sum) * 1000) / 10;
+    m.pct = p;
+    accPct += p;
+  });
+}
+
+function redistribute() {
+  var len = state.meals.length;
+  if (!len) return;
+  var weights = state.meals.map(function(m){ return SM[m.key] ? SM[m.key].w : 15; });
+  var totW = weights.reduce(function(a, b){ return a + b; }, 0) || len;
+  var accPct = 0;
+  state.meals.forEach(function(m, i) {
+    var p = i === len - 1 ? Math.round((100 - accPct) * 10) / 10 : Math.round((weights[i] / totW) * 1000) / 10;
+    m.pct = p;
+    accPct += p;
+  });
+}
+
+function defaults(patientName) {
+  return {
+    patientName: patientName || 'Paciente Exemplo',
+    weight: 92,
+    age: 28,
+    height: 169,
+    sex: 'M',
+    activityLevel: 'mod',
+    ppk: 2.2,
+    cpk: 3.0,
+    fpk: 0.8,
+    theme: 'light',
+    waterMl: 0,
+    checkedMeals: {},
+    shopChecked: {},
+    meals: defMeals()
+  };
+}
+
+function initStore() {
+  try {
+    var raw = JSON.parse(localStorage.getItem(STORE_KEY));
+    if (raw && raw.nutris && raw.patients) return raw;
+  } catch (e) {}
+
+  var initialPlan = defaults('Paciente Exemplo');
+  var W = initialPlan.meals.map(function(m){ return SM[m.key] ? SM[m.key].w : 15; });
+  var tot = W.reduce(function(a,b){ return a + b; }, 0);
+  var acc = 0;
+  initialPlan.meals.forEach(function(m, i) {
+    var p = i === W.length - 1 ? Math.round((100 - acc) * 10) / 10 : Math.round(W[i] / tot * 1000) / 10;
+    m.pct = p;
+    acc += p;
+  });
+
+  return {
+    nutris: {
+      'nutri': { user: 'nutri', pass: '1234', name: 'Dr(a). Nutricionista' }
+    },
+    patients: {
+      'paciente': {
+        user: 'paciente',
+        pass: '1234',
+        name: 'Paciente Exemplo',
+        nutriUser: 'nutri',
+        plan: initialPlan
+      }
+    }
+  };
+}
+
+var store = initStore();
+var session = null;
+try { session = JSON.parse(sessionStorage.getItem(SESSION_KEY)); } catch (e) {}
+
+var activePatientUser = 'paciente';
+var state = defaults('Paciente Exemplo');
+var currentMode = 'admin';
+var readerSubView = 'diet';
+var readerSwaps = {};
+var authSelectedRole = 'patient';
+var authRegisterMode = false;
+
+function persistStore(skipCloud) {
+  if (session && activePatientUser && store.patients[activePatientUser]) {
+    store.patients[activePatientUser].plan = state;
+  }
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch (e) {}
+  if (!skipCloud && window.__cloudSync && window.__cloudSync.ready && window.__cloudSync.saveStore) {
+    window.__cloudSync.saveStore(store);
+  }
+}
+
+window.__onRemoteStoreUpdate = function(remoteStore) {
+  if (!remoteStore || !remoteStore.patients) return;
+  store = remoteStore;
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch (e) {}
+  if (session && activePatientUser && store.patients[activePatientUser]) {
+    state = sanitizePlan(store.patients[activePatientUser].plan, store.patients[activePatientUser].name);
+    syncInputsFromState();
+    renderMeals();
+  }
+};
+
+function sanitizePlan(s, patName) {
+  var def = defaults(patName);
+  if (!s || !s.meals || !s.meals.length) return def;
+  if (s.age === undefined) s.age = def.age;
+  if (s.height === undefined) s.height = def.height;
+  if (s.sex === undefined) s.sex = def.sex;
+  if (!s.activityLevel) s.activityLevel = def.activityLevel;
+  if (!s.theme) s.theme = 'light';
+  if (typeof s.waterMl !== 'number') s.waterMl = 0;
+  if (!s.checkedMeals) s.checkedMeals = {};
+  if (!s.shopChecked) s.shopChecked = {};
+  s.patientName = patName || s.patientName || 'Paciente';
+  s.meals.forEach(function(m) {
+    if (!m.time) m.time = (SM[m.key] && SM[m.key].t) ? SM[m.key].t : '12:00';
+    m.items = m.items.filter(function(it){ return !!FM[it.fid]; });
+  });
+  return s;
+}
+
+function save() {
+  persistStore(false);
+}
+
+function $(s) { return document.querySelector(s); }
+function fmt(n, d) { d = d || 0; return n.toLocaleString('pt-BR', {minimumFractionDigits:d, maximumFractionDigits:d}); }
+function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;'); }
+function rnd(x) { return x <= 0.4 ? 0 : Math.max(1, Math.round(x)); }
+
+function unitText(f, g) {
+  if (!f.u || !g) return '';
+  var r = Math.round(g / f.u.g * 2) / 2;
+  if (r <= 0) return '';
+  return '≈ ' + fmt(r, r % 1 ? 1 : 0) + ' ' + (r === 1 ? f.u.s : f.u.pl);
+}
+
+function applyTheme() {
+  document.documentElement.setAttribute('data-theme', state.theme || 'light');
+}
+
+/* Cálculo Basal exato (Magros para Sempre: Homens e Mulheres) */
+function getActivityMultipliers(sex) {
+  if (sex === 'F') {
+    return {
+      none: { mult: 1.20, label: 'Nenhuma atividade (1,20x)' },
+      mod:  { mult: 1.30, label: 'Moderada (1,30x)' },
+      int:  { mult: 1.40, label: 'Intensa (1,40x)' }
+    };
+  }
+  return {
+    none: { mult: 1.25, label: 'Nenhuma atividade (1,25x)' },
+    mod:  { mult: 1.35, label: 'Moderada (1,35x)' },
+    int:  { mult: 1.45, label: 'Intensa (1,45x)' }
+  };
+}
+
+function calcBasal() {
+  var w = +state.weight || 0;
+  var h = +state.height || 0;
+  var a = +state.age || 0;
+  var isFemale = state.sex === 'F';
+  var mults = getActivityMultipliers(state.sex);
+  var level = mults[state.activityLevel] ? state.activityLevel : 'mod';
+
+  var tmb = 0;
+  if (w > 0 && h > 0 && a > 0) {
+    tmb = isFemale
+      ? 655 + (9.6 * w) + (1.7 * h) - (4.7 * a)
+      : 66 + (13.7 * w) + (5 * h) - (6.8 * a);
+  }
+  tmb = Math.max(0, tmb);
+  return {
+    tmb: tmb,
+    get: tmb * mults[level].mult,
+    level: level,
+    mults: mults,
+    scenarios: {
+      none: tmb * mults.none.mult,
+      mod: tmb * mults.mod.mult,
+      int: tmb * mults.int.mult
+    }
+  };
+}
+
+function targets() {
+  var w = +state.weight || 0;
+  return {P: (+state.ppk || 0) * w, C: (+state.cpk || 0) * w, F: (+state.fpk || 0) * w};
+}
+
+/* Motor de Cálculo que fecha 100% da meta diária distribuída entre as refeições escolhidas */
+function compute() {
+  var T = targets();
+  var mealsData = state.meals.map(function(m) {
+    var pc = (+m.pct || 0) / 100;
+    var tg = {P: T.P * pc, C: T.C * pc, F: T.F * pc};
+    var its = m.items.filter(function(it){ return !!FM[it.fid]; }).map(function(it) {
+      var f = FM[it.fid];
+      var calc = f.r !== 'V';
+      return {it:it, f:f, calc:calc, g: calc ? 0 : (+it.g || 0)};
+    });
+    return {m:m, pc:pc, tg:tg, its:its, tot:{P:0, C:0, F:0, K:0}, hasCalc:{P:false, C:false, F:false}};
+  });
+
+  for (var n = 0; n < 80; n++) {
+    ['P','C','F'].forEach(function(R) {
+      var k = DENS[R];
+      var otherDaily = 0;
+      var activeMeals = [];
+
+      mealsData.forEach(function(md) {
+        var grp = md.its.filter(function(x){ return x.calc && x.f.r === R; });
+        md.hasCalc[R] = grp.length > 0;
+        if (grp.length > 0) {
+          activeMeals.push({md:md, grp:grp, w: Math.max(+md.m.pct || 0, 0.01)});
+        }
+        md.its.forEach(function(x) {
+          if (!(x.calc && x.f.r === R)) {
+            otherDaily += x.f[k] * x.g / 100;
+          }
+        });
+      });
+
+      if (!activeMeals.length) return;
+      var remDaily = Math.max(T[R] - otherDaily, 0);
+      var totalWeight = activeMeals.reduce(function(acc, am){ return acc + am.w; }, 0);
+
+      activeMeals.forEach(function(am) {
+        var mealMacroShare = remDaily * (am.w / totalWeight);
+        var hasTuberculo = R === 'C' && am.grp.some(function(x){ return x.f.fam === 'tuberculos'; });
+        var hasLeguminosa = R === 'C' && am.grp.some(function(x){ return x.f.fam === 'leguminosas'; });
+
+        if (hasTuberculo && hasLeguminosa) {
+          /* Proporção tradicional de prato brasileiro (~70% arroz/tubérculos e ~30% feijão/leguminosas) */
+          var itemWeights = am.grp.map(function(x) {
+            return x.f.fam === 'leguminosas' ? 0.30 : (x.f.fam === 'tuberculos' ? 0.70 : 0.50);
+          });
+          var sumW = itemWeights.reduce(function(a, b){ return a + b; }, 0);
+          am.grp.forEach(function(x, idx) {
+            var share = mealMacroShare * (itemWeights[idx] / sumW);
+            x.g = share / x.f[k] * 100;
+          });
+        } else {
+          var perItemMacro = mealMacroShare / am.grp.length;
+          am.grp.forEach(function(x) {
+            x.g = perItemMacro / x.f[k] * 100;
+          });
+        }
+      });
+    });
+  }
+
+  /* Ajuste fino de 1g para fechar exatamente a meta diária sem perdas */
+  ['P','C','F'].forEach(function(R) {
+    var k = DENS[R];
+    var calcItems = [];
+    var fixedMacro = 0;
+    mealsData.forEach(function(md) {
+      md.its.forEach(function(x) {
+        if (x.calc && x.f.r === R) {
+          x.g = rnd(x.g);
+          calcItems.push(x);
+        } else {
+          fixedMacro += x.f[k] * x.g / 100;
+        }
+      });
+    });
+    if (calcItems.length > 0 && T[R] > fixedMacro) {
+      var targetMacro = T[R] - fixedMacro;
+      var currentMacro = calcItems.reduce(function(acc, x){ return acc + (x.f[k] * x.g / 100); }, 0);
+      var diffMacro = targetMacro - currentMacro;
+      calcItems.sort(function(a, b){ return b.g - a.g; });
+      var top = calcItems[0];
+      var gramStep = Math.round(diffMacro / top.f[k] * 100);
+      if (gramStep !== 0 && (top.g + gramStep) >= 1) {
+        var newMacro = currentMacro + (top.f[k] * gramStep / 100);
+        if (Math.abs(targetMacro - newMacro) < Math.abs(diffMacro)) {
+          top.g += gramStep;
+        }
+      }
+    }
+  });
+
+  mealsData.forEach(function(md) {
+    var tot = {P:0, C:0, F:0, K:0};
+    md.its.forEach(function(x) {
+      if (!x.calc) x.g = Math.max(0, Math.round(+x.g || 0));
+      var r = x.g / 100;
+      x.P = x.f.p * r;
+      x.C = x.f.c * r;
+      x.F = x.f.f * r;
+      x.K = x.f.k * r;
+      tot.P += x.P;
+      tot.C += x.C;
+      tot.F += x.F;
+      tot.K += x.K;
+      x.macro = x.f.r !== 'V' ? (x.g * x.f[DENS[x.f.r]] / 100) : 0;
+    });
+    md.tot = tot;
+  });
+
+  return mealsData;
+}
+
+function opts(role, sel) {
+  var list = FOODS.filter(function(f){ return f.r === role; });
+  var fams = [];
+  list.forEach(function(f){ if (f.fam && !fams.includes(f.fam)) fams.push(f.fam); });
+  return fams.map(function(fam) {
+    var grp = list.filter(function(f){ return f.fam === fam; }).map(function(f) {
+      return '<option value="' + f.id + '"' + (f.id === sel ? ' selected' : '') + '>' + esc(f.n) + '</option>';
+    }).join('');
+    return '<optgroup label="' + esc(FAM_NAME[fam] || fam) + '">' + grp + '</optgroup>';
+  }).join('');
+}
+
+function tile(l, v, sub, c) {
+  return '<div class="tile ' + (c || '') + '"><span>' + l + '</span><b>' + v + '</b><small>' + sub + '</small></div>';
+}
+
+function renderPick() {
+  $('#pick').innerHTML = SLOTS.map(function(s) {
+    var on = state.meals.some(function(m){ return m.key === s.k; });
+    return '<button type="button" data-slot="' + s.k + '" aria-pressed="' + on + '">' + (on ? '✓ ' : '') + s.n + '</button>';
+  }).join('');
+}
+
+function renderBasalUI() {
+  var b = calcBasal();
+  $('#basalFormulaTag').textContent = state.sex === 'F' ? 'Fórmula Mulheres (Magros para Sempre)' : 'Fórmula Homens (Magros para Sempre)';
+  $('#tmbOut').textContent = 'TMB: ' + fmt(b.tmb, 0) + ' kcal';
+  $('#ndcOptions').innerHTML = ['none', 'mod', 'int'].map(function(lvl) {
+    var info = b.mults[lvl];
+    return '<button type="button" class="ndc-btn' + (b.level === lvl ? ' active' : '') + '" data-ndc="' + lvl + '">' +
+      info.label + ': <strong>' + fmt(b.scenarios[lvl], 0) + ' kcal</strong></button>';
+  }).join('');
+}
+
+function renderFamilySwapsHtml(x, mi, ii, isReader) {
+  if (!x.calc || x.macro <= 0) return '';
+  var r = x.f.r;
+  var swapKey = mi + '-' + ii;
+  var activeId = isReader ? (readerSwaps[swapKey] || x.f.id) : x.f.id;
+
+  var sameFamily = FOODS.filter(function(f){ return f.r === r && f.fam === x.f.fam; });
+  var otherFamily = FOODS.filter(function(f){ return f.r === r && f.fam !== x.f.fam; });
+
+  function renderChips(list) {
+    return list.map(function(f) {
+      var g = rnd(x.macro / f[DENS[r]] * 100);
+      var isSel = f.id === activeId;
+      var actAttr = isReader ? 'data-rswap="' + swapKey + ':' + f.id + '"' : 'data-act="swap" data-m="' + mi + '" data-i="' + ii + '" data-fid="' + f.id + '"';
+      return '<button type="button" class="chip' + (isSel ? ' active-swap' : '') + '" ' + actAttr + '>' +
+        esc(f.n) + ' <b>' + fmt(g) + ' g</b>' + (f.u ? ' <span>(' + unitText(f, g) + ')</span>' : '') +
+      '</button>';
+    }).join('');
+  }
+
+  var html = '<details class="eq"><summary>⇄ Trocas equivalentes (' + esc(FAM_NAME[x.f.fam] || 'Família') + ')</summary><div class="fam-box">';
+  if (sameFamily.length > 0) {
+    html += '<div><div class="fam-title">Mesma família — ' + esc(FAM_NAME[x.f.fam]) + '</div><div class="chips" style="margin-top:5px;">' + renderChips(sameFamily) + '</div></div>';
+  }
+  if (otherFamily.length > 0) {
+    html += '<div><div class="fam-title">Outras opções do mesmo macro</div><div class="chips" style="margin-top:5px;">' + renderChips(otherFamily) + '</div></div>';
+  }
+  html += '</div></details>';
+  return html;
+}
+
+function renderMeals() {
+  renderBasalUI();
+  renderPick();
+
+  var data = compute(), T = targets(), sum = {P:0, C:0, F:0, K:0}, pct = 0;
+
+  var html = data.map(function(d, mi) {
+    ['P','C','F','K'].forEach(function(k){ sum[k] += d.tot[k]; });
+    pct += (+d.m.pct || 0);
+
+    var rows = d.its.map(function(x, ii) {
+      var r = x.f.r, qty;
+      if (x.calc) {
+        qty = '<div class="qc"><span class="q">' + fmt(x.g) + ' g</span><small>' + unitText(x.f, x.g) + '</small></div>';
+      } else {
+        qty = '<div class="qc"><input type="number" min="0" step="1" value="' + x.g + '" data-act="grams" data-m="' + mi + '" data-i="' + ii + '" aria-label="Gramas"><small>g ' + unitText(x.f, x.g) + '</small></div>';
+      }
+      var eq = renderFamilySwapsHtml(x, mi, ii, false);
+      return '<div class="row">' +
+        '<select data-act="food" data-m="' + mi + '" data-i="' + ii + '" aria-label="Alimento">' + opts(r, x.f.id) + '</select>' +
+        qty +
+        '<span class="num">' + fmt(x.P, 1) + '</span>' +
+        '<span class="num">' + fmt(x.C, 1) + '</span>' +
+        '<span class="num">' + fmt(x.F, 1) + '</span>' +
+        '<button type="button" class="x" data-act="del" data-m="' + mi + '" data-i="' + ii + '" aria-label="Remover alimento">×</button>' +
+        eq +
+      '</div>';
+    }).join('');
+
+    return '<article class="meal">' +
+      '<header class="mh">' +
+        '<input type="time" class="tm" value="' + esc(d.m.time || '12:00') + '" data-act="time" data-m="' + mi + '" aria-label="Horário">' +
+        '<input class="nm" value="' + esc(d.m.name) + '" data-act="name" data-m="' + mi + '" aria-label="Nome da refeição">' +
+        '<label class="pc">Parte da meta <input type="number" min="0" max="100" step="0.5" value="' + (+d.m.pct || 0) + '" data-act="pct" data-m="' + mi + '"> %</label>' +
+        '<span class="tg">Ref.: ' + fmt(d.tot.P) + ' P · ' + fmt(d.tot.C) + ' C · ' + fmt(d.tot.F) + ' G</span>' +
+        '<button type="button" class="x" data-act="delmeal" data-m="' + mi + '" aria-label="Remover refeição" title="Remover refeição">×</button>' +
+      '</header>' +
+      '<div class="cols"><span>Alimento</span><span>Quantidade</span><span>Prot.</span><span>Carb.</span><span>Gord.</span><span></span></div>' +
+      rows +
+      '<footer class="mf">' +
+        '<select data-act="add" data-m="' + mi + '" aria-label="Adicionar alimento">' +
+          '<option value="">+ Adicionar alimento…</option>' +
+          ['P','C','F','V'].map(function(R){ return '<optgroup label="' + RNAME[R] + '">' + opts(R, '') + '</optgroup>'; }).join('') +
+        '</select>' +
+        '<span class="tot"><b>' + fmt(d.tot.P) + '</b> P · <b>' + fmt(d.tot.C) + '</b> C · <b>' + fmt(d.tot.F) + '</b> G · <b>' + fmt(d.tot.K) + '</b> kcal</span>' +
+      '</footer>' +
+    '</article>';
+  }).join('');
+
+  $('#meals').innerHTML = html;
+
+  function ok(a, t, m, p) { return t > 0 && Math.abs(a - t) <= Math.max(m, t * p) ? 'ok' : 'bad'; }
+  var kT = T.P * 4 + T.C * 4 + T.F * 9;
+  $('#tiles').innerHTML =
+    tile('Proteína', fmt(sum.P) + ' g', 'meta ' + fmt(T.P) + ' g', ok(sum.P, T.P, 3, 0.03)) +
+    tile('Carboidrato', fmt(sum.C) + ' g', 'meta ' + fmt(T.C) + ' g', ok(sum.C, T.C, 5, 0.04)) +
+    tile('Gordura', fmt(sum.F) + ' g', 'meta ' + fmt(T.F) + ' g', ok(sum.F, T.F, 3, 0.05)) +
+    tile('Calorias', fmt(sum.K) + ' kcal', 'meta ' + fmt(kT) + ' kcal', ok(sum.K, kT, 60, 0.04));
+
+  $('#dP').textContent = '= ' + fmt(T.P) + ' g / dia';
+  $('#dC').textContent = '= ' + fmt(T.C) + ' g / dia';
+  $('#dF').textContent = '= ' + fmt(T.F) + ' g / dia';
+
+  if (Math.round(pct) !== 100) {
+    $('#pctnote').innerHTML = '<div class="note"><span>As refeições somam <strong>' + fmt(pct, 1) + '%</strong> da meta. Clique para fechar 100% automaticamente:</span>' +
+      '<button type="button" class="btn pri" id="btnBalancePct" style="padding:5px 10px;font-size:12px;">Fechar 100%</button></div>';
+    $('#btnBalancePct').addEventListener('click', function(){ balanceProportions(); refresh(); });
+  } else {
+    $('#pctnote').innerHTML = '';
+  }
+
+  window._data = data;
+  window._sum = sum;
+  if (currentMode === 'reader') renderReader();
+}
+
+/* ==================== RENDER READER VIEW ==================== */
+function renderReader() {
+  var data = window._data || compute();
+  var sum = {P:0, C:0, F:0, K:0};
+  var effectiveMeals = data.map(function(d, mi) {
+    var mTot = {P:0, C:0, F:0, K:0};
+    var effItems = d.its.map(function(x, ii) {
+      var swapKey = mi + '-' + ii;
+      var swFid = readerSwaps[swapKey];
+      var f = x.f, g = x.g, swapped = false;
+      if (swFid && FM[swFid] && swFid !== x.f.id && x.macro > 0) {
+        f = FM[swFid];
+        g = rnd(x.macro / f[DENS[x.f.r]] * 100);
+        swapped = true;
+      }
+      var r = g / 100;
+      var P = f.p * r, C = f.c * r, F = f.f * r, K = f.k * r;
+      mTot.P += P; mTot.C += C; mTot.F += F; mTot.K += K;
+      sum.P += P; sum.C += C; sum.F += F; sum.K += K;
+      return {orig:x, f:f, g:g, P:P, C:C, F:F, K:K, swapped:swapped};
+    });
+    return {m:d.m, effItems:effItems, tot:mTot};
+  });
+
+  var w = +state.weight || 92;
+  $('#readerPatientTitle').textContent = 'Plano Alimentar — ' + (state.patientName || 'Paciente');
+  $('#readerSummaryLine').textContent = 'Peso: ' + fmt(w, 1) + ' kg · ' + effectiveMeals.length + ' refeições ativas no dia';
+  $('#readerTiles').innerHTML =
+    tile('Proteína Total', fmt(sum.P) + ' g', fmt(sum.P / w, 1) + ' g/kg', 'ok') +
+    tile('Carboidrato Total', fmt(sum.C) + ' g', fmt(sum.C / w, 1) + ' g/kg', 'ok') +
+    tile('Gordura Total', fmt(sum.F) + ' g', fmt(sum.F / w, 1) + ' g/kg', 'ok') +
+    tile('Calorias do Dia', fmt(sum.K) + ' kcal', 'Total planejado', 'ok');
+
+  var waterGoal = Math.round(w * 35);
+  $('#waterStatus').textContent = fmt(state.waterMl || 0) + ' / ' + fmt(waterGoal) + ' ml';
+
+  $('#readerMealsContainer').innerHTML = effectiveMeals.map(function(em, mi) {
+    var isDone = !!(state.checkedMeals && state.checkedMeals[mi]);
+    var rowsHtml = em.effItems.map(function(ei, ii) {
+      var uTxt = unitText(ei.f, ei.g);
+      var eqHtml = renderFamilySwapsHtml(ei.orig, mi, ii, true);
+      return '<div class="reader-row">' +
+        '<div class="reader-row-main">' +
+          '<span class="reader-food-name">' + esc(ei.f.n) + (ei.swapped ? ' <span style="font-size:12px;color:var(--acc);">(Substituído)</span>' : '') + '</span>' +
+          '<span class="reader-food-qty">' + fmt(ei.g) + ' g' + (uTxt ? '<small>(' + uTxt + ')</small>' : '') + '</span>' +
+        '</div>' +
+        eqHtml +
+      '</div>';
+    }).join('');
+
+    return '<article class="meal' + (isDone ? ' done-meal' : '') + '">' +
+      '<header class="mh">' +
+        '<span style="font:700 13px var(--fn);background:var(--card);padding:4px 8px;border-radius:6px;border:1px solid var(--line);">' + esc(em.m.time || '12:00') + '</span>' +
+        '<strong style="font-size:16px;flex:1;">' + esc(em.m.name) + '</strong>' +
+        '<span class="tg">' + fmt(em.tot.P) + ' P · ' + fmt(em.tot.C) + ' C · ' + fmt(em.tot.F) + ' G · ' + fmt(em.tot.K) + ' kcal</span>' +
+        '<button type="button" class="chk-meal-btn' + (isDone ? ' checked' : '') + '" data-rcheck="' + mi + '">' + (isDone ? '✓ Concluída' : '○ Marcar feita') + '</button>' +
+      '</header>' +
+      rowsHtml +
+    '</article>';
+  }).join('');
+
+  /* Lista de Compras Semanal (7 dias) */
+  var shopMap = {};
+  effectiveMeals.forEach(function(em) {
+    em.effItems.forEach(function(ei) {
+      if (!shopMap[ei.f.id]) shopMap[ei.f.id] = {food:ei.f, dailyG:0};
+      shopMap[ei.f.id].dailyG += ei.g;
+    });
+  });
+  var byFam = {};
+  Object.keys(shopMap).forEach(function(fid) {
+    var fam = shopMap[fid].food.fam || 'outros';
+    if (!byFam[fam]) byFam[fam] = [];
+    byFam[fam].push(shopMap[fid]);
+  });
+
+  $('#readerShopContainer').innerHTML = Object.keys(byFam).map(function(fam) {
+    var itemsHtml = byFam[fam].map(function(it) {
+      var weekG = Math.round(it.dailyG * 7);
+      var qtyStr = weekG >= 1000 ? fmt(weekG / 1000, 2) + ' kg (' + fmt(weekG) + ' g)' : fmt(weekG) + ' g';
+      var chk = !!(state.shopChecked && state.shopChecked[it.food.id]);
+      return '<label style="display:flex;justify-content:space-between;align-items:center;padding:9px 16px;border-bottom:1px solid var(--line);cursor:pointer;' + (chk ? 'text-decoration:line-through;color:var(--mute);' : '') + '">' +
+        '<span style="display:flex;align-items:center;gap:8px;font-weight:500;"><input type="checkbox" data-shop="' + it.food.id + '"' + (chk ? ' checked' : '') + '> ' + esc(it.food.n) + '</span>' +
+        '<strong style="font:700 14px var(--fn);">' + qtyStr + '</strong>' +
+      '</label>';
+    }).join('');
+    return '<article class="meal"><header class="mh"><strong>' + esc(FAM_NAME[fam] || fam) + ' (Semana / 7 dias)</strong></header>' + itemsHtml + '</article>';
+  }).join('');
+
+  window._effectiveMeals = effectiveMeals;
+  window._readerSum = sum;
+}
+
+function setMode(mode) {
+  if (session && session.role === 'patient') mode = 'reader';
+  currentMode = mode;
+  $('#adminView').classList.toggle('hidden', mode !== 'admin');
+  $('#readerView').classList.toggle('hidden', mode !== 'reader');
+  $('#tabAdmin').classList.toggle('active', mode === 'admin');
+  $('#tabReader').classList.toggle('active', mode === 'reader');
+  updateMobileNav();
+  if (mode === 'reader') renderReader();
+  window.scrollTo({top: 0, behavior: 'smooth'});
+}
+
+function updateMobileNav() {
+  var nav = $('#mobileNav');
+  if (!session) { nav.classList.add('hidden'); return; }
+  nav.classList.remove('hidden');
+  var isNutri = session.role === 'nutri';
+  $('#mNavAdmin').classList.toggle('hidden', !isNutri);
+  $('#mNavAdmin').classList.toggle('active', currentMode === 'admin');
+  $('#mNavDiet').classList.toggle('active', currentMode === 'reader' && readerSubView === 'diet');
+  $('#mNavShop').classList.toggle('active', currentMode === 'reader' && readerSubView === 'shop');
+}
+
+function syncInputsFromState() {
+  ['peso:weight', 'altura:height', 'idade:age', 'ppk:ppk', 'cpk:cpk', 'fpk:fpk'].forEach(function(s) {
+    var p = s.split(':');
+    $('#' + p[0]).value = state[p[1]];
+  });
+  $('#sexo').value = state.sex;
+  applyTheme();
+}
+
+function renderPatientDropdown() {
+  var keys = Object.keys(store.patients);
+  $('#patientSelect').innerHTML = keys.map(function(k) {
+    var p = store.patients[k];
+    return '<option value="' + esc(k) + '"' + (k === activePatientUser ? ' selected' : '') + '>' + esc(p.name) + ' (@' + esc(p.user) + ')</option>';
+  }).join('');
+}
+
+function enterApp() {
+  $('#authView').classList.add('hidden');
+  $('#userBadge').classList.remove('hidden');
+  $('#btnLogout').classList.remove('hidden');
+
+  if (session.role === 'nutri') {
+    var nutriObj = store.nutris[session.user] || { name: session.user };
+    $('#userBadge').textContent = '🩺 ' + nutriObj.name;
+    $('#nutriModeTabs').classList.remove('hidden');
+    $('#readerBackWrap').classList.remove('hidden');
+    var pKeys = Object.keys(store.patients);
+    if (!store.patients[activePatientUser]) activePatientUser = pKeys[0];
+    renderPatientDropdown();
+    state = sanitizePlan(store.patients[activePatientUser].plan, store.patients[activePatientUser].name);
+    syncInputsFromState();
+    setMode('admin');
+    renderMeals();
+  } else {
+    activePatientUser = session.user;
+    var patObj = store.patients[activePatientUser];
+    $('#userBadge').textContent = '👤 ' + patObj.name;
+    $('#nutriModeTabs').classList.add('hidden');
+    $('#readerBackWrap').classList.add('hidden');
+    state = sanitizePlan(patObj.plan, patObj.name);
+    syncInputsFromState();
+    renderMeals();
+    setMode('reader');
+  }
+}
+
+function logoutApp() {
+  session = null;
+  try { sessionStorage.removeItem(SESSION_KEY); } catch (e) {}
+  $('#authView').classList.remove('hidden');
+  $('#adminView').classList.add('hidden');
+  $('#readerView').classList.add('hidden');
+  $('#userBadge').classList.add('hidden');
+  $('#nutriModeTabs').classList.add('hidden');
+  $('#btnLogout').classList.add('hidden');
+  $('#mobileNav').classList.add('hidden');
+  $('#authPass').value = '';
+}
+
+function refresh() {
+  save();
+  renderMeals();
+}
+
+/* Auth UI & Handlers */
+function updateAuthUI() {
+  var isNutri = authSelectedRole === 'nutri';
+  $('#roleTabPatient').classList.toggle('active', !isNutri);
+  $('#roleTabNutri').classList.toggle('active', isNutri);
+  $('#nutriToggleRegister').classList.toggle('hidden', !isNutri);
+  $('#authMsg').classList.add('hidden');
+
+  if (!isNutri) {
+    authRegisterMode = false;
+    $('#nameFieldWrap').style.display = 'none';
+    $('#authTitle').textContent = 'Entrar como Paciente / Aluno';
+    $('#authDesc').textContent = 'Use o usuário e a senha fornecidos pelo seu nutricionista para abrir sua dieta.';
+    $('#authSubmitBtn').textContent = 'Entrar no Meu Plano';
+  } else if (!authRegisterMode) {
+    $('#nameFieldWrap').style.display = 'none';
+    $('#authTitle').textContent = 'Entrar como Nutricionista';
+    $('#authDesc').textContent = 'Acesse seu painel para gerenciar pacientes, calcular TMB e prescrever planos.';
+    $('#authSubmitBtn').textContent = 'Acessar Painel do Nutri';
+    $('#regToggleText').textContent = 'Ainda não tem conta de nutricionista?';
+    $('#btnToggleReg').textContent = 'Criar conta grátis';
+  } else {
+    $('#nameFieldWrap').style.display = 'flex';
+    $('#authTitle').textContent = 'Cadastrar Conta de Nutricionista';
+    $('#authDesc').textContent = 'Crie seu login profissional para cadastrar pacientes e montar dietas.';
+    $('#authSubmitBtn').textContent = 'Criar Conta e Entrar';
+    $('#regToggleText').textContent = 'Já possui cadastro?';
+    $('#btnToggleReg').textContent = 'Fazer login';
+  }
+}
+
+$('#roleTabPatient').addEventListener('click', function(){ authSelectedRole = 'patient'; updateAuthUI(); });
+$('#roleTabNutri').addEventListener('click', function(){ authSelectedRole = 'nutri'; updateAuthUI(); });
+$('#btnToggleReg').addEventListener('click', function(){ authRegisterMode = !authRegisterMode; updateAuthUI(); });
+
+$('#authForm').addEventListener('submit', function(e) {
+  e.preventDefault();
+  var u = $('#authUser').value.trim().toLowerCase();
+  var p = $('#authPass').value.trim();
+  var msg = $('#authMsg');
+  msg.classList.add('hidden');
+
+  if (!u || !p) {
+    msg.textContent = 'Preencha usuário e senha.';
+    msg.classList.remove('hidden');
+    return;
+  }
+
+  if (authSelectedRole === 'nutri') {
+    if (authRegisterMode) {
+      if (store.nutris[u]) {
+        msg.textContent = 'Este usuário de nutricionista já está em uso.';
+        msg.classList.remove('hidden');
+        return;
+      }
+      var fullName = $('#authName').value.trim() || ('Nutri ' + u);
+      store.nutris[u] = { user: u, pass: p, name: fullName };
+      persistStore(false);
+    } else {
+      var nAcc = store.nutris[u];
+      if (!nAcc || nAcc.pass !== p) {
+        msg.textContent = 'Usuário ou senha de nutricionista inválidos.';
+        msg.classList.remove('hidden');
+        return;
+      }
+    }
+    session = { role: 'nutri', user: u };
+  } else {
+    var pAcc = store.patients[u];
+    if (!pAcc || pAcc.pass !== p) {
+      msg.textContent = 'Usuário ou senha de paciente não encontrados.';
+      msg.classList.remove('hidden');
+      return;
+    }
+    session = { role: 'patient', user: u };
+  }
+
+  try { sessionStorage.setItem(SESSION_KEY, JSON.stringify(session)); } catch (err) {}
+  enterApp();
+});
+
+$('#btnLogout').addEventListener('click', logoutApp);
+$('#mNavLogout').addEventListener('click', logoutApp);
+
+/* Gestão de Pacientes (Nutri) */
+$('#patientSelect').addEventListener('change', function(e) {
+  activePatientUser = e.target.value;
+  readerSwaps = {};
+  state = sanitizePlan(store.patients[activePatientUser].plan, store.patients[activePatientUser].name);
+  syncInputsFromState();
+  renderMeals();
+});
+
+$('#btnNewPatient').addEventListener('click', function() {
+  $('#modalTitle').textContent = 'Cadastrar Novo Paciente';
+  $('#modalSub').textContent = 'Defina um usuário e senha para este paciente acessar o plano dele.';
+  $('#modalFormFields').classList.remove('hidden');
+  $('#modalCredsBox').classList.add('hidden');
+  $('#btnConfirmNewPat').classList.remove('hidden');
+  $('#modalErr').classList.add('hidden');
+  $('#newPatName').value = '';
+  $('#newPatUser').value = '';
+  $('#newPatPass').value = '';
+  $('#patientModal').classList.remove('hidden');
+});
+
+$('#btnShareAccess').addEventListener('click', function() {
+  var pat = store.patients[activePatientUser];
+  if (!pat) return;
+  $('#modalTitle').textContent = 'Dados de Acesso do Paciente';
+  $('#modalSub').textContent = 'Envie este link e as credenciais abaixo para o paciente abrir no celular:';
+  $('#modalFormFields').classList.add('hidden');
+  $('#btnConfirmNewPat').classList.add('hidden');
+  $('#modalErr').classList.add('hidden');
+  $('#modalCredsBox').innerHTML =
+    '<strong>Paciente:</strong> ' + esc(pat.name) + '<br>' +
+    '<strong>Perfil:</strong> Sou Paciente / Aluno<br>' +
+    '<strong>Usuário:</strong> <code>' + esc(pat.user) + '</code><br>' +
+    '<strong>Senha:</strong> <code>' + esc(pat.pass) + '</code>';
+  $('#modalCredsBox').classList.remove('hidden');
+  $('#patientModal').classList.remove('hidden');
+});
+
+$('#btnCloseModal').addEventListener('click', function(){ $('#patientModal').classList.add('hidden'); });
+
+$('#btnConfirmNewPat').addEventListener('click', function() {
+  var pName = $('#newPatName').value.trim();
+  var pUser = $('#newPatUser').value.trim().toLowerCase().replace(/\s+/g, '.');
+  var pPass = $('#newPatPass').value.trim();
+  var err = $('#modalErr');
+  err.classList.add('hidden');
+
+  if (!pName || !pUser || !pPass) {
+    err.textContent = 'Preencha nome, usuário e senha do paciente.';
+    err.classList.remove('hidden');
+    return;
+  }
+  if (store.patients[pUser]) {
+    err.textContent = 'Já existe um paciente cadastrado com este usuário.';
+    err.classList.remove('hidden');
+    return;
+  }
+
+  var newPlan = defaults(pName);
+  var W = newPlan.meals.map(function(m){ return SM[m.key] ? SM[m.key].w : 15; });
+  var tot = W.reduce(function(a,b){ return a + b; }, 0);
+  var acc = 0;
+  newPlan.meals.forEach(function(m, i) {
+    var p = i === W.length - 1 ? Math.round((100 - acc) * 10) / 10 : Math.round(W[i] / tot * 1000) / 10;
+    m.pct = p;
+    acc += p;
+  });
+
+  store.patients[pUser] = {
+    user: pUser,
+    pass: pPass,
+    name: pName,
+    nutriUser: session ? session.user : 'nutri',
+    plan: newPlan
+  };
+  activePatientUser = pUser;
+  state = newPlan;
+  persistStore(false);
+  renderPatientDropdown();
+  syncInputsFromState();
+  renderMeals();
+  $('#patientModal').classList.add('hidden');
+});
+
+/* Bindings */
+applyTheme();
+['peso:weight', 'altura:height', 'idade:age', 'ppk:ppk', 'cpk:cpk', 'fpk:fpk'].forEach(function(s) {
+  var p = s.split(':'), el = $('#' + p[0]);
+  el.value = state[p[1]];
+  el.addEventListener('input', function(e){ state[p[1]] = e.target.value; refresh(); });
+});
+
+$('#sexo').value = state.sex;
+$('#sexo').addEventListener('change', function(e){ state.sex = e.target.value; refresh(); });
+
+$('#ndcOptions').addEventListener('click', function(e) {
+  var btn = e.target.closest('[data-ndc]');
+  if (!btn) return;
+  state.activityLevel = btn.dataset.ndc;
+  refresh();
+});
+
+document.querySelectorAll('[data-preset]').forEach(function(btn) {
+  btn.addEventListener('click', function() {
+    var b = calcBasal();
+    var w = +state.weight || 92;
+    var targetKcal = b.get, p = 2.2, f = 0.8;
+    if (btn.dataset.preset === 'cut') { targetKcal = Math.max(b.tmb, b.get - 400); p = 2.3; f = 0.7; }
+    else if (btn.dataset.preset === 'bulk') { targetKcal = b.get + 300; p = 2.2; f = 0.9; }
+    var remKcal = Math.max(0, targetKcal - (p * w * 4) - (f * w * 9));
+    state.ppk = p; state.fpk = f; state.cpk = Math.round(((remKcal / 4) / w) * 10) / 10;
+    $('#ppk').value = state.ppk;
+    $('#cpk').value = state.cpk;
+    $('#fpk').value = state.fpk;
+    refresh();
+  });
+});
+
+document.querySelectorAll('[data-count]').forEach(function(btn) {
+  btn.addEventListener('click', function() {
+    var c = btn.dataset.count;
+    var keys = c === '3' ? ['cafe','almoco','janta'] : (c === '4' ? ['cafe','almoco','lanche','janta'] : ['cafe','colacao','almoco','lanche','janta','ceia']);
+    var old = {};
+    state.meals.forEach(function(m){ old[m.key] = m; });
+    state.meals = keys.map(function(k){ return old[k] ? old[k] : slotMeal(k); });
+    readerSwaps = {};
+    redistribute();
+    refresh();
+  });
+});
+
+$('#pick').addEventListener('click', function(e) {
+  var t = e.target.closest('[data-slot]');
+  if (!t) return;
+  var k = t.dataset.slot;
+  var has = state.meals.some(function(m){ return m.key === k; });
+  if (has && state.meals.length < 2) return;
+  var old = {};
+  state.meals.forEach(function(m){ old[m.key] = m; });
+  var list = [];
+  SLOTS.forEach(function(s) {
+    if (s.k === k) { if (!has) list.push(slotMeal(k)); }
+    else if (old[s.k]) list.push(old[s.k]);
+  });
+  state.meals.forEach(function(m){ if (m.key === 'custom') list.push(m); });
+  state.meals = list;
+  readerSwaps = {};
+  redistribute();
+  refresh();
+});
+
+$('#meals').addEventListener('change', function(e) {
+  var t = e.target, a = t.dataset.act, mi = +t.dataset.m, ii = +t.dataset.i;
+  if (!a) return;
+  var m = state.meals[mi];
+  if (a === 'name') m.name = t.value;
+  else if (a === 'time') m.time = t.value;
+  else if (a === 'pct') m.pct = +t.value || 0;
+  else if (a === 'grams') m.items[ii].g = Math.max(0, +t.value || 0);
+  else if (a === 'food') { m.items[ii].fid = t.value; delete readerSwaps[mi + '-' + ii]; }
+  else if (a === 'add' && t.value) {
+    var nf = FM[t.value], it = {fid: nf.id};
+    if (nf.r === 'V') it.g = nf.d;
+    m.items.push(it);
+  }
+  refresh();
+});
+
+$('#meals').addEventListener('click', function(e) {
+  var t = e.target.closest('[data-act]');
+  if (!t || t.tagName === 'INPUT' || t.tagName === 'SELECT') return;
+  var a = t.dataset.act, mi = +t.dataset.m, ii = +t.dataset.i;
+  if (a === 'del') { state.meals[mi].items.splice(ii, 1); readerSwaps = {}; }
+  else if (a === 'delmeal') {
+    if (state.meals.length < 2) return;
+    state.meals.splice(mi, 1);
+    readerSwaps = {};
+    balanceProportions();
+  } else if (a === 'swap') {
+    state.meals[mi].items[ii].fid = t.dataset.fid;
+    delete readerSwaps[mi + '-' + ii];
+  } else return;
+  refresh();
+});
+
+$('#addmeal').addEventListener('click', function() {
+  state.meals.push({
+    key: 'custom',
+    name: 'Refeição extra',
+    time: '15:00',
+    pct: 0,
+    items: [{fid: 'frango'}, {fid: 'arroz'}]
+  });
+  redistribute();
+  refresh();
+});
+
+$('#reset').addEventListener('click', function() {
+  state.meals = defMeals();
+  readerSwaps = {};
+  redistribute();
+  refresh();
+});
+
+$('#btnSaveReader').addEventListener('click', function(){
+  save();
+  var old = this.textContent;
+  this.textContent = '✓ Dieta Salva!';
+  setTimeout(function(){ $('#btnSaveReader').textContent = old; }, 1400);
+  setMode('reader');
+});
+$('#btnBackAdmin').addEventListener('click', function(){ setMode('admin'); });
+
+$('#mNavDiet').addEventListener('click', function() {
+  readerSubView = 'diet';
+  $('#readerMealsContainer').classList.remove('hidden');
+  $('#readerShopContainer').classList.add('hidden');
+  setMode('reader');
+});
+$('#mNavShop').addEventListener('click', function() {
+  readerSubView = 'shop';
+  $('#readerMealsContainer').classList.add('hidden');
+  $('#readerShopContainer').classList.remove('hidden');
+  setMode('reader');
+});
+$('#mNavAdmin').addEventListener('click', function(){ setMode('admin'); });
+
+/* Reader events */
+$('#readerMealsContainer').addEventListener('click', function(e) {
+  var chk = e.target.closest('[data-rcheck]');
+  if (chk) {
+    var mi = +chk.dataset.rcheck;
+    state.checkedMeals[mi] = !state.checkedMeals[mi];
+    save();
+    renderReader();
+    return;
+  }
+  var sw = e.target.closest('[data-rswap]');
+  if (sw) {
+    var parts = sw.dataset.rswap.split(':');
+    readerSwaps[parts[0]] = parts[1];
+    renderReader();
+  }
+});
+
+$('#readerShopContainer').addEventListener('change', function(e) {
+  var cb = e.target.closest('[data-shop]');
+  if (!cb) return;
+  state.shopChecked[cb.dataset.shop] = cb.checked;
+  save();
+  renderReader();
+});
+
+$('#btnSubViewDiet').addEventListener('click', function() {
+  readerSubView = 'diet';
+  $('#readerMealsContainer').classList.remove('hidden');
+  $('#readerShopContainer').classList.add('hidden');
+  updateMobileNav();
+});
+
+$('#btnSubViewShop').addEventListener('click', function() {
+  readerSubView = 'shop';
+  $('#readerMealsContainer').classList.add('hidden');
+  $('#readerShopContainer').classList.remove('hidden');
+  updateMobileNav();
+});
+
+document.querySelectorAll('[data-water]').forEach(function(btn) {
+  btn.addEventListener('click', function() {
+    state.waterMl = (state.waterMl || 0) + (+btn.dataset.water || 0);
+    save();
+    renderReader();
+  });
+});
+
+$('#btnWaterZero').addEventListener('click', function() {
+  state.waterMl = 0;
+  save();
+  renderReader();
+});
+
+function copyPlanText(btnEl, useReaderData) {
+  var T = targets();
+  var lines = ['Peso ' + fmt(+state.weight || 0, 1) + ' kg · Metas: ' + fmt(T.P) + 'g P · ' + fmt(T.C) + 'g C · ' + fmt(T.F) + 'g G', ''];
+  if (useReaderData && window._effectiveMeals) {
+    window._effectiveMeals.forEach(function(em) {
+      lines.push((em.m.time || '12:00') + ' - ' + em.m.name + ' (' + fmt(em.tot.P) + ' P · ' + fmt(em.tot.C) + ' C · ' + fmt(em.tot.F) + ' G)');
+      em.effItems.forEach(function(ei) {
+        var u = unitText(ei.f, ei.g);
+        lines.push('- ' + ei.f.n + ': ' + fmt(ei.g) + ' g' + (u ? ' (' + u + ')' : ''));
+      });
+      lines.push('');
+    });
+    var rs = window._readerSum;
+    lines.push('Total: ' + fmt(rs.P) + 'g P · ' + fmt(rs.C) + 'g C · ' + fmt(rs.F) + 'g G · ' + fmt(rs.K) + ' kcal');
+  } else {
+    window._data.forEach(function(d) {
+      lines.push((d.m.time || '12:00') + ' - ' + d.m.name + ' (' + fmt(d.tot.P) + ' P · ' + fmt(d.tot.C) + ' C · ' + fmt(d.tot.F) + ' G)');
+      d.its.forEach(function(x) {
+        var u = unitText(x.f, x.g);
+        lines.push('- ' + x.f.n + ': ' + fmt(x.g) + ' g' + (u ? ' (' + u + ')' : ''));
+      });
+      lines.push('');
+    });
+    var s = window._sum;
+    lines.push('Total: ' + fmt(s.P) + 'g P · ' + fmt(s.C) + 'g C · ' + fmt(s.F) + 'g G · ' + fmt(s.K) + ' kcal');
+  }
+  var old = btnEl.textContent;
+  var ta = document.createElement('textarea');
+  ta.value = lines.join('\n');
+  ta.style.position = 'fixed';
+  ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.select();
+  try {
+    document.execCommand('copy');
+    btnEl.textContent = '✓ Copiado!';
+    setTimeout(function(){ btnEl.textContent = old; }, 1600);
+  } catch (e) {}
+  document.body.removeChild(ta);
+}
+
+$('#copy').addEventListener('click', function(){ copyPlanText(this, false); });
+$('#btnCopyReader').addEventListener('click', function(){ copyPlanText(this, true); });
+
+if (session) {
+  enterApp();
+} else {
+  updateAuthUI();
+}
+</script>
+</body>
+</html>
