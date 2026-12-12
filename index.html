@@ -200,6 +200,9 @@ button, input, select { font: inherit; color: inherit; }
   padding: 16px;
   z-index: 100;
 }
+.modal-backdrop.hidden {
+  display: none !important;
+}
 .modal-card {
   width: 100%;
   max-width: 440px;
@@ -1474,7 +1477,28 @@ $('#btnShareAccess').addEventListener('click', function() {
   $('#patientModal').classList.remove('hidden');
 });
 
-$('#btnCloseModal').addEventListener('click', function(){ $('#patientModal').classList.add('hidden'); });
+function closePatientModal() {
+  var m = $('#patientModal');
+  if (m) {
+    m.classList.add('hidden');
+    m.style.display = 'none';
+  }
+}
+
+$('#btnCloseModal').addEventListener('click', closePatientModal);
+$('#patientModal').addEventListener('click', function(e) {
+  if (e.target === this) closePatientModal();
+});
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') closePatientModal();
+});
+
+$('#btnNewPatient').addEventListener('click', function() {
+  $('#patientModal').style.display = '';
+});
+$('#btnShareAccess').addEventListener('click', function() {
+  $('#patientModal').style.display = '';
+});
 
 $('#btnConfirmNewPat').addEventListener('click', function() {
   var pName = $('#newPatName').value.trim();
@@ -1517,7 +1541,7 @@ $('#btnConfirmNewPat').addEventListener('click', function() {
   renderPatientDropdown();
   syncInputsFromState();
   renderMeals();
-  $('#patientModal').classList.add('hidden');
+  closePatientModal();
 });
 
 /* Bindings */
