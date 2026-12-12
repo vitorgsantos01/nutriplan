@@ -497,7 +497,7 @@ button, input, select { font: inherit; color: inherit; }
     <div id="modalCredsBox" class="hidden" style="background:var(--bg);padding:12px;border-radius:10px;border:1px solid var(--line);font-size:13.5px;line-height:1.6;"></div>
     <div id="modalErr" class="auth-msg hidden"></div>
     <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:4px;">
-      <button type="button" class="btn" id="btnCloseModal">Fechar</button>
+      <button type="button" class="btn" id="btnCloseModal" onclick="window.closePatientModal && window.closePatientModal()">Fechar</button>
       <button type="button" class="btn pri" id="btnConfirmNewPat">Salvar Paciente</button>
     </div>
   </div>
@@ -797,12 +797,48 @@ function initStore() {
   };
 }
 
+function encodeSharePayload(obj) {
+  try {
+    return btoa(unescape(encodeURIComponent(JSON.stringify(obj))));
+  } catch (e) { return ''; }
+}
+
+function decodeSharePayload(str) {
+  try {
+    return JSON.parse(decodeURIComponent(escape(atob(str))));
+  } catch (e) { return null; }
+}
+
 var store = initStore();
 var session = null;
 try { session = JSON.parse(sessionStorage.getItem(SESSION_KEY)); } catch (e) {}
 
-var activePatientUser = 'paciente';
-var state = defaults('Paciente Exemplo');
+/* Importação automática caso o paciente abra pelo Link Mágico enviado no WhatsApp */
+(function checkMagicLink() {
+  try {
+    var params = new URLSearchParams(window.location.search);
+    var pToken = params.get('p');
+    if (!pToken) return;
+    var shared = decodeSharePayload(pToken);
+    if (shared && shared.user && shared.plan) {
+      store.patients[shared.user] = {
+        user: shared.user,
+        pass: shared.pass || '1234',
+        name: shared.name || shared.user,
+        nutriUser: shared.nutriUser || 'nutri',
+        plan: shared.plan
+      };
+      try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch (err) {}
+      if (params.get('auto') === '1') {
+        session = { role: 'patient', user: shared.user };
+        try { sessionStorage.setItem(SESSION_KEY, JSON.stringify(session)); } catch (err) {}
+      }
+    }
+  } catch (e) {}
+})();
+
+var activePatientUser = Object.keys(store.patients)[0] || 'paciente';
+var state = sanitizePlan(store.patients[activePatientUser].plan, store.patients[activePatientUser].name);
 var currentMode = 'admin';
 var readerSubView = 'diet';
 var readerSwaps = {};
@@ -810,7 +846,7 @@ var authSelectedRole = 'patient';
 var authRegisterMode = false;
 
 function persistStore(skipCloud) {
-  if (session && activePatientUser && store.patients[activePatientUser]) {
+  if (store.patients[activePatientUser]) {
     store.patients[activePatientUser].plan = state;
   }
   try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch (e) {}
@@ -820,22 +856,24 @@ function persistStore(skipCloud) {
 }
 
 window.__onRemoteStoreUpdate = function(remoteStore) {
-  if (!remoteStore || !remoteStore.patients) return;
+  if (!remoteStore || !remoteStore.nutris || !remoteStore.patients) return;
   store = remoteStore;
   try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch (e) {}
-  if (session && activePatientUser && store.patients[activePatientUser]) {
-    state = sanitizePlan(store.patients[activePatientUser].plan, store.patients[activePatientUser].name);
-    syncInputsFromState();
-    renderMeals();
+  if (session) {
+    if (session.role === 'nutri') renderPatientDropdown();
+    if (store.patients[activePatientUser]) {
+      state = sanitizePlan(store.patients[activePatientUser].plan, store.patients[activePatientUser].name);
+      syncInputsFromState();
+      renderMeals();
+    }
   }
 };
 
-function sanitizePlan(s, patName) {
+function sanitizePlan(raw, patName) {
   var def = defaults(patName);
-  if (!s || !s.meals || !s.meals.length) return def;
-  if (s.age === undefined) s.age = def.age;
-  if (s.height === undefined) s.height = def.height;
-  if (s.sex === undefined) s.sex = def.sex;
+  var s = Object.assign({}, def, raw || {});
+  if (!Array.isArray(s.meals) || !s.meals.length) s.meals = defMeals();
+  if (!s.sex) s.sex = 'M';
   if (!s.activityLevel) s.activityLevel = def.activityLevel;
   if (!s.theme) s.theme = 'light';
   if (typeof s.waterMl !== 'number') s.waterMl = 0;
@@ -1457,47 +1495,79 @@ $('#btnNewPatient').addEventListener('click', function() {
   $('#newPatName').value = '';
   $('#newPatUser').value = '';
   $('#newPatPass').value = '';
+  $('#patientModal').style.display = 'flex';
   $('#patientModal').classList.remove('hidden');
 });
 
 $('#btnShareAccess').addEventListener('click', function() {
+  save();
   var pat = store.patients[activePatientUser];
   if (!pat) return;
-  $('#modalTitle').textContent = 'Dados de Acesso do Paciente';
-  $('#modalSub').textContent = 'Envie este link e as credenciais abaixo para o paciente abrir no celular:';
+  var baseUrl = window.location.origin + window.location.pathname;
+  var token = encodeSharePayload({
+    user: pat.user,
+    pass: pat.pass,
+    name: pat.name,
+    nutriUser: pat.nutriUser,
+    plan: pat.plan
+  });
+  var magicUrl = baseUrl + '?p=' + encodeURIComponent(token) + '&auto=1';
+  var whatsappMsg =
+    'Olá, *' + pat.name + '*! Segue o acesso ao seu plano alimentar atualizado:\n\n' +
+    '📲 *Abrir direto no celular:*\n' + magicUrl + '\n\n' +
+    '🔐 *Ou entre manualmente com seus dados:*\n' +
+    '• Link: ' + baseUrl + '\n' +
+    '• Perfil: Sou Paciente / Aluno\n' +
+    '• Usuário: ' + pat.user + '\n' +
+    '• Senha: ' + pat.pass;
+
+  $('#modalTitle').textContent = 'Enviar Acesso ao Paciente';
+  $('#modalSub').textContent = 'Copie a mensagem pronta abaixo e envie direto no WhatsApp do seu paciente:';
   $('#modalFormFields').classList.add('hidden');
   $('#btnConfirmNewPat').classList.add('hidden');
   $('#modalErr').classList.add('hidden');
   $('#modalCredsBox').innerHTML =
     '<strong>Paciente:</strong> ' + esc(pat.name) + '<br>' +
-    '<strong>Perfil:</strong> Sou Paciente / Aluno<br>' +
-    '<strong>Usuário:</strong> <code>' + esc(pat.user) + '</code><br>' +
-    '<strong>Senha:</strong> <code>' + esc(pat.pass) + '</code>';
+    '<strong>Usuário:</strong> <code>' + esc(pat.user) + '</code> &nbsp;|&nbsp; <strong>Senha:</strong> <code>' + esc(pat.pass) + '</code><br>' +
+    '<div style="margin-top:10px;">' +
+      '<button type="button" class="btn pri" id="btnCopyClientMsg" style="width:100%;">📋 Copiar Mensagem com Link Direto (WhatsApp)</button>' +
+    '</div>' +
+    '<p style="margin:8px 0 0;font-size:12px;color:var(--mute);">Ao clicar no link enviado, o celular do paciente já abre a dieta dele automaticamente.</p>';
   $('#modalCredsBox').classList.remove('hidden');
+  $('#patientModal').style.display = 'flex';
   $('#patientModal').classList.remove('hidden');
+
+  $('#btnCopyClientMsg').addEventListener('click', function() {
+    var btn = this;
+    var ta = document.createElement('textarea');
+    ta.value = whatsappMsg;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      document.execCommand('copy');
+      btn.textContent = '✓ Mensagem Copiada! Cole no WhatsApp';
+      setTimeout(function(){ btn.textContent = '📋 Copiar Mensagem com Link Direto (WhatsApp)'; }, 2200);
+    } catch (e) {}
+    document.body.removeChild(ta);
+  });
 });
 
-function closePatientModal() {
-  var m = $('#patientModal');
+window.closePatientModal = function() {
+  var m = document.getElementById('patientModal');
   if (m) {
     m.classList.add('hidden');
-    m.style.display = 'none';
+    m.style.setProperty('display', 'none', 'important');
   }
-}
+};
 
-$('#btnCloseModal').addEventListener('click', closePatientModal);
+$('#btnCloseModal').addEventListener('click', window.closePatientModal);
 $('#patientModal').addEventListener('click', function(e) {
-  if (e.target === this) closePatientModal();
+  if (e.target === this) window.closePatientModal();
 });
 document.addEventListener('keydown', function(e) {
-  if (e.key === 'Escape') closePatientModal();
-});
-
-$('#btnNewPatient').addEventListener('click', function() {
-  $('#patientModal').style.display = '';
-});
-$('#btnShareAccess').addEventListener('click', function() {
-  $('#patientModal').style.display = '';
+  if (e.key === 'Escape') window.closePatientModal();
 });
 
 $('#btnConfirmNewPat').addEventListener('click', function() {
@@ -1541,7 +1611,7 @@ $('#btnConfirmNewPat').addEventListener('click', function() {
   renderPatientDropdown();
   syncInputsFromState();
   renderMeals();
-  closePatientModal();
+  window.closePatientModal();
 });
 
 /* Bindings */
